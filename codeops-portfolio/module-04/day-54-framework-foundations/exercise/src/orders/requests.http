@@ -1,0 +1,34 @@
+@baseUrl = http://localhost:3000/api
+
+###
+GET {{baseUrl}}
+
+###
+
+GET {{baseUrl}}/orders
+
+###
+GET {{baseUrl}}/orders/3
+
+###
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+    "customerName": "Almaz",
+    "area": "Kazanchis",
+    "status": "PENDING",
+    "restaurantId": 1,
+    "totalSantim": 11000
+}
+
+###
+GET {{baseUrl}}/orders?area=Megenagna
+
+###
+PATCH {{baseUrl}}/orders/2
+Content-Type: application/json
+
+{
+    "status": "CANCELLED"
+}
