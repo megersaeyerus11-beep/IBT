@@ -1,0 +1,61 @@
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import { Request, Response } from 'express';
+import { UnauthorizedActionError } from '../errors/unauthorized-action.error.js';
+import { RestaurantNotFoundError } from '../../restaurants/restaurants.error.js';
+
+@Catch()
+export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AllExceptionsFilter.name);
+
+  catch(exception: any, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const res = ctx.getResponse<Response>();
+    const req = ctx.getRequest<Request>();
+
+    const { status, message } = this.translate(exception);
+
+    if (status >= 500) {
+      this.logger.error(exception);
+    }
+
+    res.status(status).json({
+      statusCode: status,
+      message,
+      path: req.url,
+      timestamp: new Date().toISOString(),
+      requestId: req.headers['x-request-id'] ?? null,
+    });
+  }
+
+  private translate(e: unknown): { status: number; message: unknown } {
+    if (e instanceof HttpException) {
+      const body = e.getResponse();
+      return {
+        status: e.getStatus(),
+        message:
+          typeof body === 'object' && body !== null && 'message' in body
+            ? (body as { message: unknown }).message
+            : e.message,
+      };
+    }
+
+    if (e instanceof UnauthorizedActionError) {
+      return { status: 403, message: e.message };
+    }
+    if (e instanceof RestaurantNotFoundError) {
+      return { status: 404, message: e.message };
+    }
+
+    return {
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      message: 'Internal server error',
+    };
+  }
+}
